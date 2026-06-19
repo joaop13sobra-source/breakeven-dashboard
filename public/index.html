@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Assistente de Breakeven — V4 Company</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --red:#E8340A;--red2:#bf2c08;--red-light:#ff5533;
+  --red-bg:rgba(232,52,10,.07);--red-border:rgba(232,52,10,.18);
+  --bg:#eef0f3;--surface:#fff;--surface2:#f6f7f9;--surface3:#eef0f3;
+  --border:#e3e6eb;--border2:#c9ced8;
+  --text:#0d0f14;--sec:#5a6275;--dim:#97a0b0;
+  --green:#059669;--green2:#047857;--green-bg:rgba(5,150,105,.08);--green-border:rgba(5,150,105,.2);
+  --yellow:#d97706;--yellow-bg:rgba(217,119,6,.08);
+  --blue:#2563eb;--blue-bg:rgba(37,99,235,.08);
+  --sh-xs:0 1px 3px rgba(0,0,0,.05);
+  --sh-sm:0 2px 8px rgba(0,0,0,.06),0 0 0 1px rgba(0,0,0,.03);
+  --sh-md:0 6px 16px rgba(0,0,0,.08),0 1px 4px rgba(0,0,0,.04);
+  --r:16px;--r-sm:10px;--r-xs:7px;
+  --font:'Inter',system-ui,sans-serif;
+  --chat-width:760px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font)}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ── HEADER ── */
+.header{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  height:56px;background:#0d0d0d;
+  border-bottom:1px solid rgba(255,255,255,.07);
+  display:flex;align-items:center;padding:0 24px;gap:14px;
+}
+.v4-logo{width:36px;height:36px;flex-shrink:0}
+.header-div{width:1px;height:22px;background:rgba(255,255,255,.12)}
+.header-name{font-size:13px;font-weight:700;color:#fff;letter-spacing:-.1px}
+.header-sub{font-size:12px;color:rgba(255,255,255,.38)}
+.header-badge{
+  margin-left:auto;padding:3px 10px;border-radius:20px;
+  background:rgba(232,52,10,.18);color:#ff6b47;
+  font-size:10px;font-weight:700;letter-spacing:.05em;
+}
+
+/* ── LAYOUT ── */
+.page{display:flex;flex-direction:column;height:100vh;padding-top:56px}
+.messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:32px 16px 16px;gap:0}
+
+/* ── MESSAGES ── */
+.msg-row{width:100%;max-width:var(--chat-width);display:flex;gap:10px;margin-bottom:18px;animation:fadeUp .22s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.msg-row.user{flex-direction:row-reverse}
+.avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.avatar.bot{background:#0d0d0d;color:#fff}
+.avatar.user{background:var(--red);color:#fff}
+.bubble{max-width:calc(100% - 44px);padding:12px 16px;border-radius:16px;font-size:14px;line-height:1.65}
+.msg-row.bot .bubble{background:var(--surface);border:1px solid var(--border);border-radius:4px 16px 16px 16px;color:var(--text);white-space:pre-wrap;box-shadow:var(--sh-xs)}
+.msg-row.user .bubble{background:var(--red);color:#fff;border-radius:16px 4px 16px 16px}
+.msg-row.system .bubble{background:var(--blue-bg);border:1px solid rgba(37,99,235,.2);border-radius:9px;color:var(--blue);font-size:13px;display:flex;align-items:center;gap:8px}
+.msg-row.error .bubble{background:#fff5f5;border:1px solid #fecaca;border-radius:9px;color:#dc2626;font-size:13px}
+.typing-dots{display:flex;gap:5px;align-items:center;padding:3px 0}
+.typing-dots span{width:7px;height:7px;border-radius:50%;background:var(--dim);animation:bounce .9s infinite}
+.typing-dots span:nth-child(2){animation-delay:.15s}
+.typing-dots span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+.wide-row{width:100%;max-width:var(--chat-width);margin-bottom:18px;animation:fadeUp .22s ease}
+
+/* ── INPUT ── */
+.input-area{width:100%;background:var(--bg);border-top:1px solid var(--border);padding:12px 16px 18px;display:flex;justify-content:center}
+.input-box{width:100%;max-width:var(--chat-width);display:flex;gap:8px;align-items:flex-end;background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:9px 9px 9px 16px;transition:.15s;box-shadow:var(--sh-xs)}
+.input-box:focus-within{border-color:var(--red);box-shadow:0 0 0 3px var(--red-bg)}
+.input-box textarea{flex:1;border:none;outline:none;resize:none;font-family:var(--font);font-size:14px;color:var(--text);background:transparent;max-height:120px;min-height:24px;line-height:1.55}
+.input-box textarea::placeholder{color:var(--dim)}
+.send-btn{width:36px;height:36px;border-radius:9px;border:none;background:var(--red);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px;transition:.15s}
+.send-btn:hover{background:var(--red2);transform:scale(1.05)}
+.send-btn:disabled{opacity:.3;cursor:not-allowed;transform:none}
+
+/* ── FORM ── */
+.form-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:20px;box-shadow:var(--sh-sm)}
+.form-card h4{font-size:11px;font-weight:700;color:var(--sec);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field label{font-size:11px;color:var(--sec);font-weight:600;display:block;margin-bottom:5px}
+.field input{width:100%;border:1.5px solid var(--border);border-radius:var(--r-xs);padding:9px 12px;font-size:13px;font-family:var(--font);color:var(--text);background:var(--surface);transition:.15s}
+.field input:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px var(--red-bg)}
+.form-submit{grid-column:1/-1;width:100%;padding:11px;border-radius:var(--r-xs);border:none;background:var(--red);color:#fff;font-size:13px;font-weight:700;cursor:pointer;margin-top:4px;transition:.15s}
+.form-submit:hover{background:var(--red2)}
+
+/* ── ANALYZING ── */
+.analyzing-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:44px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;box-shadow:var(--sh-sm)}
+.spinner{width:38px;height:38px;border:3px solid var(--border);border-top-color:var(--red);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.analyzing-card p{font-size:13px;color:var(--sec)}
+
+/* ── RESULT PANEL ── */
+.panel{display:flex;flex-direction:column;gap:14px}
+
+/* project header */
+.proj-header{
+  background:#0d0d0d;color:#fff;border-radius:var(--r);
+  padding:26px 28px;display:flex;align-items:center;gap:18px;
+  position:relative;overflow:hidden;
+}
+.proj-header::after{
+  content:'';position:absolute;top:-60px;right:-60px;
+  width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,rgba(232,52,10,.25) 0%,transparent 68%);
+  pointer-events:none;
+}
+.ph-icon{width:54px;height:54px;border-radius:13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+.ph-info{flex:1;min-width:0}
+.ph-info h2{font-size:20px;font-weight:800;letter-spacing:-.4px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-tags{display:flex;flex-wrap:wrap;gap:5px}
+.ph-tag{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:2px 10px;font-size:11px;color:rgba(255,255,255,.6)}
+.ph-pill{flex-shrink:0;padding:6px 16px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:.04em}
+.ph-pill.critico{background:rgba(220,38,38,.25);color:#ff7070}
+.ph-pill.atencao{background:rgba(245,158,11,.2);color:#fbbf24}
+.ph-pill.bom{background:rgba(37,99,235,.2);color:#93c5fd}
+.ph-pill.excelente{background:rgba(5,150,105,.2);color:#6ee7b7}
+
+/* card */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px 22px;box-shadow:var(--sh-sm)}
+.card-title{font-size:10px;font-weight:800;color:var(--sec);text-transform:uppercase;letter-spacing:.08em;margin-bottom:16px;display:flex;align-items:center;gap:7px}
+.ct-dot{width:7px;height:7px;border-radius:50%;background:var(--red);flex-shrink:0}
+
+/* metric grid */
+.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mc{border:1px solid var(--border);border-radius:var(--r-sm);padding:14px 16px;background:var(--surface2);position:relative;overflow:hidden}
+.mc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--mc,var(--border2));border-radius:2px 2px 0 0}
+.mc .lbl{font-size:10px;font-weight:700;color:var(--sec);text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px;margin-top:2px}
+.mc .val{font-size:20px;font-weight:800;line-height:1.1;letter-spacing:-.5px}
+.mc .val.pos{color:var(--green)}
+.mc .val.neg{color:#dc2626}
+.mc .val.neu{color:var(--text)}
+.mc .sub{font-size:10px;color:var(--dim);margin-top:5px;line-height:1.4}
+
+/* badge */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700}
+.badge.verde{background:var(--green-bg);color:var(--green)}
+.badge.amarelo{background:var(--yellow-bg);color:var(--yellow)}
+.badge.vermelho{background:#fff0f0;color:#dc2626}
+.badge.azul{background:var(--blue-bg);color:var(--blue)}
+
+/* chart */
+.chart-wrap{position:relative}
+
+/* hist table */
+.hist-table{width:100%;border-collapse:collapse;font-size:12px}
+.hist-table th{background:var(--surface2);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--sec);padding:8px 12px;border-bottom:2px solid var(--border);white-space:nowrap;text-align:right}
+.hist-table th:first-child{text-align:left}
+.hist-table td{padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:right;color:var(--text)}
+.hist-table td:first-child{text-align:left;font-weight:600}
+.hist-table tr:last-child td{border-bottom:none}
+.hist-table tbody tr:hover td{background:#f0f7ff}
+.hist-table tbody tr:nth-child(even) td{background:var(--surface2)}
+.hist-table tbody tr:nth-child(even):hover td{background:#f0f7ff}
+
+/* alavanca */
+.alav-item{padding:13px 0;border-bottom:1px solid var(--border)}
+.alav-item:last-child{border-bottom:none;padding-bottom:0}
+.alav-head{display:flex;align-items:center;gap:9px;margin-bottom:5px}
+.alav-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.alav-title{font-size:13px;font-weight:700;color:var(--text)}
+.alav-desc{font-size:12px;color:var(--sec);line-height:1.65;padding-left:17px}
+
+/* forecast box */
+.forecast-box{background:#0d0d0d;border-radius:var(--r);padding:22px 26px;color:#fff;position:relative;overflow:hidden}
+.forecast-box::after{content:'';position:absolute;bottom:-50px;right:-50px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(232,52,10,.2) 0%,transparent 70%);pointer-events:none}
+.fc-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.35);margin-bottom:8px}
+.fc-text{font-size:13px;line-height:1.75;color:rgba(255,255,255,.75);margin-bottom:16px}
+.fc-rec{background:rgba(232,52,10,.18);border:1px solid rgba(232,52,10,.28);border-radius:var(--r-xs);padding:11px 16px;font-size:13px;font-weight:600;color:#ff7a5c;line-height:1.55}
+
+/* resumo executivo */
+.exec-text{font-size:13px;line-height:1.75;color:var(--sec)}
+.fin-text{font-size:13px;line-height:1.75;color:var(--sec);margin-top:11px;padding-top:11px;border-top:1px solid var(--border)}
+
+/* ── FORMAT SELECTION ── */
+.fmt-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh-sm)}
+.fmt-q{font-size:14px;font-weight:600;color:var(--text);margin-bottom:14px;line-height:1.5}
+.fmt-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fmt-btn{
+  border:2px solid var(--border);border-radius:var(--r-sm);
+  padding:18px 14px;cursor:pointer;background:var(--surface2);
+  text-align:center;transition:.18s;display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.fmt-btn:hover{border-color:var(--red);background:var(--red-bg);transform:translateY(-2px);box-shadow:var(--sh-md)}
+.fmt-icon{font-size:30px;line-height:1}
+.fmt-name{font-size:14px;font-weight:800;color:var(--text)}
+.fmt-desc{font-size:11px;color:var(--sec);line-height:1.5}
+.fmt-stages{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:2px}
+.fmt-stage{background:var(--surface3);border:1px solid var(--border);border-radius:20px;padding:2px 8px;font-size:10px;font-weight:600;color:var(--sec)}
+
+/* ── EXPORT BUTTON ── */
+.export-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:12px 24px;border-radius:var(--r-sm);border:none;
+  background:var(--green);color:#fff;font-size:13px;font-weight:700;
+  cursor:pointer;transition:.15s;box-shadow:0 2px 8px rgba(5,150,105,.25);
+  font-family:var(--font);
+}
+.export-btn:hover{background:var(--green2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(5,150,105,.35)}
+.export-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.export-wrap{padding:10px 0 4px;text-align:center}
+
+@media(max-width:600px){
+  :root{--chat-width:100%}
+  .metric-grid{grid-template-columns:1fr 1fr}
+  .form-grid{grid-template-columns:1fr}
+  .ph-info h2{font-size:16px}
+  .fmt-btns{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <svg class="v4-logo" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="36" height="36" rx="9" fill="#E8340A"/>
+    <svg x="5" y="2" width="26" height="32" viewBox="0 0 48 63">
+      <path fill="white" fill-rule="evenodd" d="M21.81 35.386a.24.24 0 0 1-.168-.408l10.904-10.995a.238.238 0 0 1 .407.168l.014 10.981c0 .132-.106.24-.238.24zm19.37 21.305l-35.051.046C2.788 56.74.05 53.995.046 50.634L0 14.44c-.004-3.075 2.301-5.636 5.26-5.927.052-.067.097-.056.098-.004l.027 21.384c0 .023.009.045.08.061l3.855 3.822c-.066.056-.01.054.023 0L29.57 13.111c.054-.12.016-.213-.061-.213l-6.463.009c-.046 0-.067.009-.084.082L10.516 25.413c.02.054-.147.016-.147.028l.034-16.987c0-.048-.017-.086.03-.087l30.686-.04c3.416-.004 6.079 2.742 6.083 6.103l.027 20.948a.087.087 0 0 1-.086.087l-6.583.008a.121.121 0 0 1-.086-.041l-.027-21.429c-.001-.6-.447-.82-.54-.859a.086.086 0 0 0-.034-.007l-7.092.01c-.023 0-.045.04-.06.025L10.895 35.176c-.615.62-.56 1.396-.544 1.451.023.024.034.045.034.071l.043 6.403c.002.268.077.35.27.35l21.915-.028c.048 0 .087.039.087.087l.008 7.095c0 .048.04.087.087.086l7.5-.009c.047 0 .086-.04.086-.087l-.009-7.095c0-.048.039-.087.086-.087l6.767.034c-.025 0 .013-.004.014.044l.008 7.082c.005 3.361-2.726 6.114-6.068 6.118z"/>
+    </svg>
+  </svg>
+  <div class="header-name">V4 Company</div>
+  <div class="header-div"></div>
+  <div class="header-sub">Assistente de Breakeven</div>
+  <div class="header-badge">BETA</div>
+</div>
+
+<div class="page">
+  <div class="messages" id="msgs"></div>
+  <div class="input-area">
+    <div class="input-box">
+      <textarea id="inp" placeholder="Digite sua resposta..." rows="1"
+        onkeydown="handleKey(event)" oninput="autoGrow(this)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="send()">▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let messages  = [];   // conversation history sent to /api/chat
+let chatState = {};   // server-managed state (gpData, gpUrl)
+let chartInst = null;
+
+// ── DOM helpers ────────────────────────────────────────────────────────────
+const msgs = () => document.getElementById('msgs');
+const inp  = () => document.getElementById('inp');
+const btn  = () => document.getElementById('sendBtn');
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>') }
+function sleep(ms){ return new Promise(r => setTimeout(r,ms)) }
+
+function addBubble(html, type='bot'){
+  const row = document.createElement('div');
+  row.className = `msg-row ${type}`;
+  const av = type === 'system' || type === 'error' ? '' :
+    `<div class="avatar ${type}">${type==='bot'?'V4':'JO'}</div>`;
+  row.innerHTML = av + `<div class="bubble">${html}</div>`;
+  msgs().appendChild(row);
+  scroll();
+  return row;
+}
+
+function addWide(html){
+  const row = document.createElement('div');
+  row.className = 'wide-row';
+  row.innerHTML = html;
+  msgs().appendChild(row);
+  scroll();
+  return row;
+}
+
+function scroll(){ const m = msgs(); m.scrollTop = m.scrollHeight }
+
+function typingEl(){
+  const row = document.createElement('div');
+  row.className = 'msg-row bot'; row.id = 'typing';
+  row.innerHTML = `<div class="avatar bot">V4</div><div class="bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  msgs().appendChild(row); scroll();
+}
+function clearTyping(){ const t = document.getElementById('typing'); if(t) t.remove() }
+
+async function botSay(text, delay=500){
+  typingEl(); await sleep(delay); clearTyping();
+  addBubble(esc(text), 'bot');
+}
+
+function setUI(enabled, ph=''){
+  inp().disabled = !enabled;
+  btn().disabled = !enabled;
+  if(ph) inp().placeholder = ph;
+}
+
+function autoGrow(el){
+  el.style.height='auto';
+  el.style.height = Math.min(el.scrollHeight,120)+'px';
+}
+
+// ── Message handler ────────────────────────────────────────────────────────
+async function send() {
+  const v = inp().value.trim();
+  if (!v || inp().disabled) return;
+  inp().value = ''; inp().style.height = 'auto'; setUI(false);
+  addBubble(esc(v), 'user');
+  messages.push({ role: 'user', content: v });
+  typingEl();
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages, state: chatState })
+    });
+    clearTyping();
+    const d = await r.json();
+    if (!r.ok) {
+      addBubble(esc(d.error || 'Erro ao processar. Tenta de novo.'), 'error');
+      setUI(true);
+      return;
+    }
+    if (d.type === 'analysis') {
+      messages.push({ role: 'assistant', content: d.text });
+      window._lastExportData = d.exportData;
+      renderPanel(d.analysis, d.context);
+      await sleep(300);
+      addBubble(esc(d.text), 'bot');
+      messages = []; chatState = {};
+      setUI(true, 'Nome do próximo cliente...');
+    } else {
+      messages.push({ role: 'assistant', content: d.text });
+      chatState = d.state || {};
+      addBubble(esc(d.text), 'bot');
+      setUI(true);
+    }
+  } catch (e) {
+    clearTyping();
+    addBubble('Erro de conexão. Tenta de novo.', 'error');
+    setUI(true);
+  }
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+}
+
+// ── Panel Renderer ─────────────────────────────────────────────────────────
+const fmtR  = v => v==null?'N/D':'R$ '+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtRS = v => v==null?'N/D':(v>=0?'+ ':'- ')+'R$ '+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function statusGeral(s){
+  return {critico:{c:'vermelho',t:'Crítico'},atencao:{c:'amarelo',t:'Atenção'},bom:{c:'azul',t:'Bom'},excelente:{c:'verde',t:'Excelente'}}[s]||{c:'azul',t:s};
+}
+
+function renderPanel(an, ctx){
+  const s       = ctx.summary;
+  const monthly = ctx.monthly || [];
+  const pillCls = {critico:'critico',atencao:'atencao',bom:'bom',excelente:'excelente'}[an.status_geral]||'bom';
+  const pillLbl = {critico:'Crítico',atencao:'Atenção',bom:'Bom',excelente:'Excelente'}[an.status_geral]||'Bom';
+
+  const alavancas = (an.principais_alavancas||[]).map(a=>{
+    const col = {alto:'#dc2626',medio:'#d97706',baixo:'#6b7280'}[a.impacto]||'#6b7280';
+    const bc  = {alto:'vermelho',medio:'amarelo',baixo:'azul'}[a.impacto]||'azul';
+    return `<div class="alav-item">
+      <div class="alav-head">
+        <div class="alav-dot" style="background:${col}"></div>
+        <span class="alav-title">${esc(a.titulo)}</span>
+        <span class="badge ${bc}">${a.impacto}</span>
+      </div>
+      <div class="alav-desc">${esc(a.descricao)}</div>
+    </div>`;
+  }).join('');
+
+  const isEc = ctx.salesType === 'ecommerce';
+  const thFunnel = isEc
+    ? '<th>Visitas</th><th>Add Cart</th><th>Checkout</th><th>Payment</th><th>Purchase</th>'
+    : '<th>Leads</th><th>MQLs</th><th>SQLs</th><th>Vendas</th>';
+
+  const tableRows = monthly.map(m=>{
+    const pos  = m.resultado_mes  >= 0;
+    const posA = m.resultado_acum >= 0;
+    const tdFunnel = isEc
+      ? `<td>${m.visitas??'-'}</td><td>${m.add_to_cart??'-'}</td><td>${m.checkout??'-'}</td><td>${m.add_payment??'-'}</td><td>${m.purchase??'-'}</td>`
+      : `<td>${m.leads??'-'}</td><td>${m.mqls??'-'}</td><td>${m.sqls??'-'}</td><td>${m.vendas??'-'}</td>`;
+    return `<tr>
+      <td>${esc(m.mes)}</td>
+      ${tdFunnel}
+      <td>${fmtR(m.receita_bruta)}</td>
+      <td>${fmtR(m.custo_total)}</td>
+      <td style="color:${pos?'var(--green)':'#dc2626'};font-weight:600">${fmtRS(m.resultado_mes)}</td>
+      <td style="color:${posA?'var(--green)':'#dc2626'};font-weight:700">${fmtRS(m.resultado_acum)}</td>
+    </tr>`;
+  }).join('');
+
+  const chartId = 'chart_'+Date.now();
+
+  addWide(`<div class="panel">
+
+    <div class="proj-header">
+      <div class="ph-icon">📊</div>
+      <div class="ph-info">
+        <h2>${esc(ctx.clientName)}</h2>
+        <div class="ph-tags">
+          <span class="ph-tag">${esc(ctx.niche)}</span>
+          <span class="ph-tag">${esc(ctx.firstMonth)} → ${esc(ctx.lastMonth)}</span>
+          <span class="ph-tag">${ctx.totalMonths} meses</span>
+        </div>
+      </div>
+      <div class="ph-pill ${pillCls}">${pillLbl}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="ct-dot"></div>Balanço Financeiro do Projeto</div>
+      <div class="metric-grid">
+        <div class="mc" style="--mc:var(--blue)">
+          <div class="lbl">Total Investido</div>
+          <div class="val neu">${fmtR(s.totalInvestido)}</div>
+          <div class="sub">Fee + verba de mídia</div>
+        </div>
+        <div class="mc" style="--mc:${s.totalReceitaBruta>=s.totalInvestido?'var(--green)':'#dc2626'}">
+          <div class="lbl">Receita Bruta Total</div>
+          <div class="val ${s.totalReceitaBruta>=s.totalInvestido?'pos':'neg'}">${fmtR(s.totalReceitaBruta)}</div>
+          <div class="sub">Todas as vendas fechadas</div>
+        </div>
+        <div class="mc" style="--mc:${s.resultadoFinal>=0?'var(--green)':'#dc2626'}">
+          <div class="lbl">Resultado Acumulado</div>
+          <div class="val ${s.resultadoFinal>=0?'pos':'neg'}">${fmtRS(s.resultadoFinal)}</div>
+          <div class="sub">${s.jaNoAzul?'Projeto no azul ✓':'Projeto no vermelho'}</div>
+        </div>
+        <div class="mc" style="--mc:${s.mesBreakeven?'var(--green)':'#dc2626'}">
+          <div class="lbl">Breakeven</div>
+          <div class="val ${s.mesBreakeven?'pos':'neg'}">${s.mesBreakeven?'Mês '+s.mesBreakeven:'Não atingido'}</div>
+          <div class="sub">${s.mesBreakeven?'Projeto virou lucrativo':'Ainda no prejuízo acumulado'}</div>
+        </div>
+        <div class="mc" style="--mc:${(s.roi??0)>=1?'var(--green)':'#dc2626'}">
+          <div class="lbl">ROI do Projeto</div>
+          <div class="val ${(s.roi??0)>=1?'pos':'neg'}">${s.roi!=null?s.roi.toFixed(2)+'x':'N/D'}</div>
+          <div class="sub">Receita líq / total investido</div>
+        </div>
+        <div class="mc" style="--mc:var(--blue)">
+          <div class="lbl">Margem Aplicada</div>
+          <div class="val neu">${ctx.margin}%</div>
+          <div class="sub">Margem de contribuição</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="ct-dot"></div>Evolução Financeira — ${ctx.totalMonths} meses</div>
+      <div class="chart-wrap" style="height:270px"><canvas id="${chartId}"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="ct-dot"></div>Histórico Mensal Completo</div>
+      <div style="overflow-x:auto;border-radius:var(--r-sm);border:1px solid var(--border);overflow:hidden">
+        <table class="hist-table">
+          <thead><tr>
+            <th style="text-align:left">Mês</th>
+            ${thFunnel}
+            <th>Receita Bruta</th><th>Custos</th>
+            <th>Resultado Mês</th><th>Acumulado</th>
+          </tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="ct-dot"></div>Resumo Executivo</div>
+      <p class="exec-text">${esc(an.resumo_executivo||'')}</p>
+      ${an.analise_financeira?.texto?`<p class="fin-text">${esc(an.analise_financeira.texto)}</p>`:''}
+    </div>
+
+    ${alavancas?`<div class="card">
+      <div class="card-title"><div class="ct-dot" style="background:#dc2626"></div>Principais Alavancas de Crescimento</div>
+      <div>${alavancas}</div>
+    </div>`:''}
+
+    ${an.forecast?`<div class="forecast-box">
+      <div class="fc-label">Projeção — próximos 3 meses</div>
+      <div class="fc-text">${esc(an.forecast.projecao_3meses||'')}</div>
+      <div class="fc-label">Recomendação principal</div>
+      <div class="fc-rec">${esc(an.forecast.recomendacao_principal||'')}</div>
+    </div>`:''}
+
+    <div class="export-wrap">
+      <button class="export-btn" onclick="exportExcel(this)">
+        ↓ Baixar Excel — Realizado + Projeção
+      </button>
+    </div>
+
+  </div>`);
+
+  // gráfico com todos os meses
+  setTimeout(()=>{
+    const canvas = document.getElementById(chartId);
+    if(!canvas) return;
+    if(chartInst) chartInst.destroy();
+    chartInst = new Chart(canvas.getContext('2d'),{
+      data:{
+        labels: monthly.map(m=>m.mes),
+        datasets:[
+          {
+            type:'bar',
+            label:'Resultado Mês',
+            data: monthly.map(m=>m.resultado_mes),
+            backgroundColor: monthly.map(m=>m.resultado_mes>=0?'rgba(22,163,74,.75)':'rgba(220,38,38,.75)'),
+            borderRadius:3,
+            yAxisID:'y',
+          },
+          {
+            type:'line',
+            label:'Acumulado',
+            data: monthly.map(m=>m.resultado_acum),
+            borderColor:'#2563eb',
+            backgroundColor:'rgba(37,99,235,.06)',
+            fill:true,
+            tension:.3,
+            pointRadius:4,
+            borderWidth:2,
+            yAxisID:'y',
+          }
+        ]
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{
+          legend:{labels:{font:{family:'Inter',size:11},boxWidth:12}},
+          tooltip:{
+            mode:'index',intersect:false,
+            callbacks:{label:c3=>' '+c3.dataset.label+': R$ '+c3.raw.toLocaleString('pt-BR',{minimumFractionDigits:2})}
+          }
+        },
+        scales:{
+          x:{ticks:{font:{size:9}}},
+          y:{
+            ticks:{font:{size:10},callback:v=>'R$ '+(Math.abs(v)>=1000?(v/1000).toFixed(0)+'k':v.toLocaleString('pt-BR'))},
+            grid:{color:'rgba(0,0,0,.04)'}
+          }
+        }
+      }
+    });
+  },100);
+  scroll();
+}
+
+// ── Export Excel ──────────────────────────────────────────────────────────────
+async function exportExcel(btn) {
+  if (!window._lastExportData) { alert('Nenhuma análise disponível para exportar.'); return; }
+  const orig = btn.textContent.trim();
+  btn.disabled = true; btn.textContent = 'Lendo Growth Pack...';
+  try {
+    const r = await fetch('/api/export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(window._lastExportData),
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      alert(err.error || 'Erro ao gerar o arquivo Excel. Tente novamente.');
+      return;
+    }
+    const monthsInfo = r.headers.get('X-GP-Months');
+    const blob = await r.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `breakeven_${window._lastExportData.clientName.replace(/\s+/g,'_')}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    if (monthsInfo) {
+      addBubble(`Re-li o Growth Pack na hora de gerar: ${monthsInfo}. Excel baixado com todos os meses!`, 'bot');
+      scroll();
+    }
+  } catch(e) {
+    alert('Erro de conexão ao gerar o Excel.');
+  } finally {
+    btn.disabled = false; btn.textContent = orig;
+  }
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+(async()=>{
+  setUI(false);
+  await sleep(300);
+  await botSay('Olá! Vou analisar o breakeven do projeto com você.\n\nPra começar — qual é o nome do cliente?', 700);
+  setUI(true, 'Ex: Techmax Solar, DPOnet...');
+})();
+</script>
+</body>
+</html>

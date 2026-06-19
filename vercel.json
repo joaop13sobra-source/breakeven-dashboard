@@ -1,0 +1,8 @@
+{
+  "public": true,
+  "functions": {
+    "api/*.js": {
+      "maxDuration": 30
+    }
+  }
+}
